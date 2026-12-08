@@ -2,4 +2,4 @@ pymupdf==2.2
 rectpack==0.2.2
 pytest==9.2.0
 pytest-cov==7.1.0
-reportlab==5.1.2
+reportlab==5.1.3
