@@ -14,7 +14,7 @@
 
 | Feature                                  | Default             | CLI Flag                              |
 |------------------------------------------|---------------------|---------------------------------------|
-| Page size (any)                          | A4 (210 × 297 mm)   | `--pagesize WxHmm`, `A4`, `Letter`, … |
+| Page size (any)                          | A4 (210 × 297 mm)   | `--pagesize WxHmm`, `A4`, `Letter` |
 | **Outer margin** (page border)           | 5 mm                | `--page-margin MM`                    |
 | **Inner spacing** (gap between snippets) | 1 mm                | `--spacing MM`                        |
 | Rasterisation                            | 300 DPI             | `--dpi N`                             |

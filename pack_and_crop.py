@@ -12,7 +12,7 @@ Pack-and-Crop
     – Rasterisation DPI (default 300)
 """
 
-import sys, io, argparse, tempfile
+import sys, io, argparse, tempfile, math
 import pymupdf
 from pathlib import Path
 from rectpack import newPacker, MaxRectsBssf, SORT_AREA
@@ -27,24 +27,29 @@ def mm_to_pt(mm: float) -> float:
 
 def parse_pagesize(arg: str) -> tuple[float, float]:
     """
-    Accept 'WxH' in mm (e.g. '210x297') or preset name ('A4', 'Letter').
+    Accept 'WxH' in mm (e.g. '210x297' or '210x297mm') or preset name ('A4', 'Letter').
     Returns (width_pt, height_pt).
     """
     PRESET = {
-        "A4"    : (210, 297),
-        "Letter": (215.9, 279.4),         # 8.5 in × 11 in
+        "a4"    : (210, 297),
+        "letter": (215.9, 279.4),         # 8.5 in × 11 in
     }
-    a = arg.lower()
-    if a in (k.lower() for k in PRESET):
-        w_mm, h_mm = PRESET[[k for k in PRESET if k.lower() == a][0]]
-    elif "x" in arg:
+    a = arg.strip().lower()
+    if a in PRESET:
+        w_mm, h_mm = PRESET[a]
+    else:
+        if a.endswith("mm"):
+            a = a[:-2]
+        if "x" not in a:
+            raise argparse.ArgumentTypeError("Unknown page size")
         try:
-            w_mm, h_mm = map(float, arg.lower().split("x"))
+            w_mm, h_mm = map(float, a.split("x"))
         except ValueError:
             raise argparse.ArgumentTypeError("Page size must be like 210x297 or A4")
-    else:
-        raise argparse.ArgumentTypeError("Unknown page size")
-    return mm_to_pt(w_mm), mm_to_pt(h_mm)
+    size = mm_to_pt(w_mm), mm_to_pt(h_mm)
+    if not all(math.isfinite(side) and side > 0 for side in size):
+        raise argparse.ArgumentTypeError("Page size dimensions must be finite and greater than zero")
+    return size
 
 
 def gather_pdfs(paths: list[str]) -> list[Path]:
