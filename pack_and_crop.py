@@ -12,7 +12,7 @@ Pack-and-Crop
     – Rasterisation DPI (default 300)
 """
 
-import sys, io, argparse, tempfile, math
+import sys, argparse, tempfile, math
 import pymupdf
 from pathlib import Path
 from rectpack import newPacker, MaxRectsBssf, SORT_AREA
@@ -75,64 +75,64 @@ def crop_pages(pdf_paths, tmpdir, dpi, white_thresh):
     """Rasterise each page, crop near-white margins, save as PNG."""
     items = []
     for pdf in pdf_paths:
-        doc = pymupdf.open(pdf)
-        pdf_stem = Path(pdf).stem  # Get filename without extension
-        for i in range(doc.page_count):
-            page  = doc.load_page(i)
-            pix   = page.get_pixmap(dpi=dpi, alpha=False)
-            
-            # Convert to grayscale for finding crop bounds
-            # PyMuPDF can do this without PIL
-            gray_pix = pymupdf.Pixmap(pymupdf.csGRAY, pix)
-            
-            # Find the bounding box of non-white pixels
-            # We'll scan the image data to find bounds
-            width, height = gray_pix.width, gray_pix.height
-            samples = gray_pix.samples  # Raw pixel data
-            
-            # Find bounds - match PIL's behavior by treating pixels > white_thresh as white
-            min_x, min_y = width, height
-            max_x, max_y = -1, -1
-            found_content = False
-            
-            for y in range(height):
-                for x in range(width):
-                    # Get pixel value (0-255)
-                    pixel_value = samples[y * width + x]
-                    if pixel_value <= white_thresh:  # Non-white pixel
-                        found_content = True
-                        min_x = min(min_x, x)
-                        min_y = min(min_y, y)
-                        max_x = max(max_x, x)
-                        max_y = max(max_y, y)
-            
-            if found_content and min_x <= max_x and min_y <= max_y:
-                # Crop the pixmap using PyMuPDF
-                # PyMuPDF crops by getting a sub-pixmap from a rectangle
-                # PIL's getbbox returns (left, top, right, bottom) where right and bottom are exclusive
-                crop_rect = pymupdf.IRect(min_x, min_y, max_x + 1, max_y + 1)
-                # Get the cropped pixmap by creating a new one from the cropped area
-                cropped_pix = pymupdf.Pixmap(pymupdf.csRGB, crop_rect, False)
-                cropped_pix.copy(pix, crop_rect)
-                
-                w_px, h_px = cropped_pix.width, cropped_pix.height
-                w_pt, h_pt = w_px * 72 / dpi, h_px * 72 / dpi
-                out_png = Path(tmpdir) / f"{pdf_stem}_{len(items)}.png"
-                cropped_pix.save(str(out_png))
-                cropped_pix = None  # Free memory
-            else:
-                # No crop needed or empty page, save original
-                w_px, h_px = pix.width, pix.height
-                w_pt, h_pt = w_px * 72 / dpi, h_px * 72 / dpi
-                out_png = Path(tmpdir) / f"{pdf_stem}_{len(items)}.png"
-                pix.save(str(out_png))
-            
-            items.append((str(out_png), w_pt, h_pt))
-            
-            # Clean up
-            gray_pix = None
-            pix = None
-                
+        with pymupdf.open(pdf) as doc:
+            pdf_stem = Path(pdf).stem  # Get filename without extension
+            for i in range(doc.page_count):
+                page  = doc.load_page(i)
+                pix   = page.get_pixmap(dpi=dpi, alpha=False)
+
+                # Convert to grayscale for finding crop bounds
+                # PyMuPDF can do this without PIL
+                gray_pix = pymupdf.Pixmap(pymupdf.csGRAY, pix)
+
+                # Find the bounding box of non-white pixels
+                # We'll scan the image data to find bounds
+                width, height = gray_pix.width, gray_pix.height
+                samples = gray_pix.samples  # Raw pixel data
+
+                # Find bounds - match PIL's behavior by treating pixels > white_thresh as white
+                min_x, min_y = width, height
+                max_x, max_y = -1, -1
+                found_content = False
+
+                for y in range(height):
+                    for x in range(width):
+                        # Get pixel value (0-255)
+                        pixel_value = samples[y * width + x]
+                        if pixel_value <= white_thresh:  # Non-white pixel
+                            found_content = True
+                            min_x = min(min_x, x)
+                            min_y = min(min_y, y)
+                            max_x = max(max_x, x)
+                            max_y = max(max_y, y)
+
+                if found_content and min_x <= max_x and min_y <= max_y:
+                    # Crop the pixmap using PyMuPDF
+                    # PyMuPDF crops by getting a sub-pixmap from a rectangle
+                    # PIL's getbbox returns (left, top, right, bottom) where right and bottom are exclusive
+                    crop_rect = pymupdf.IRect(min_x, min_y, max_x + 1, max_y + 1)
+                    # Get the cropped pixmap by creating a new one from the cropped area
+                    cropped_pix = pymupdf.Pixmap(pymupdf.csRGB, crop_rect, False)
+                    cropped_pix.copy(pix, crop_rect)
+
+                    w_px, h_px = cropped_pix.width, cropped_pix.height
+                    w_pt, h_pt = w_px * 72 / dpi, h_px * 72 / dpi
+                    out_png = Path(tmpdir) / f"{pdf_stem}_{len(items)}.png"
+                    cropped_pix.save(str(out_png))
+                    cropped_pix = None  # Free memory
+                else:
+                    # No crop needed or empty page, save original
+                    w_px, h_px = pix.width, pix.height
+                    w_pt, h_pt = w_px * 72 / dpi, h_px * 72 / dpi
+                    out_png = Path(tmpdir) / f"{pdf_stem}_{len(items)}.png"
+                    pix.save(str(out_png))
+
+                items.append((str(out_png), w_pt, h_pt))
+
+                # Clean up
+                gray_pix = None
+                pix = None
+
     return items
 
 
@@ -159,26 +159,26 @@ def rect_rotated(rect, w0, h0, spacing_pt):
 
 
 def render_pdf(packer, items, page_w, page_h, margin_pt, spacing_pt, rotate_used, output):
-    out = pymupdf.open()
-    for _ in packer:
-        out.new_page(width=page_w, height=page_h)
+    with pymupdf.open() as out:
+        for _ in packer:
+            out.new_page(width=page_w, height=page_h)
 
-    for bin_idx, abin in enumerate(packer):
-        for rect in abin:
-            x, y, _, _, rid = rect.x, rect.y, rect.width, rect.height, rect.rid
-            img_path, w_orig, h_orig = items[rid]
-            rotated = rotate_used and rect_rotated(rect, w_orig, h_orig, spacing_pt)
-            cw, ch = (h_orig, w_orig) if rotated else (w_orig, h_orig)
+        for bin_idx, abin in enumerate(packer):
+            for rect in abin:
+                x, y, _, _, rid = rect.x, rect.y, rect.width, rect.height, rect.rid
+                img_path, w_orig, h_orig = items[rid]
+                rotated = rotate_used and rect_rotated(rect, w_orig, h_orig, spacing_pt)
+                cw, ch = (h_orig, w_orig) if rotated else (w_orig, h_orig)
 
-            # Only use packer padding: no extra spacing at edges
-            x0 = margin_pt + x
-            y0 = page_h - (margin_pt + y + ch)
+                # Only use packer padding: no extra spacing at edges
+                x0 = margin_pt + x
+                y0 = page_h - (margin_pt + y + ch)
 
-            rect_dest = pymupdf.Rect(x0, y0, x0 + cw, y0 + ch)
-            out[bin_idx].insert_image(rect_dest, filename=img_path, rotate=90 if rotated else 0)
+                rect_dest = pymupdf.Rect(x0, y0, x0 + cw, y0 + ch)
+                out[bin_idx].insert_image(rect_dest, filename=img_path, rotate=90 if rotated else 0)
 
-    out.save(output)
-    print(f"✅  {output} created – {len(packer)} sheet(s)")
+        out.save(output)
+        print(f"✅  {output} created – {len(packer)} sheet(s)")
 
 
 # --------------------------------------------------------------------------- #
