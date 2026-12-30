@@ -39,6 +39,17 @@ def test_gather_pdfs(tmp_path):
         cp.gather_pdfs([str(empty)])
 
 
+def test_gather_pdfs_finds_uppercase_pdf_in_folder(tmp_path):
+    (tmp_path / 'LABEL1.PDF').write_bytes(b'PDF')
+    files = cp.gather_pdfs([str(tmp_path)])
+    assert [f.name for f in files] == ['LABEL1.PDF']
+
+
+def test_gather_pdfs_missing_explicit_path():
+    with pytest.raises(SystemExit, match='does-not-exist.pdf'):
+        cp.gather_pdfs(['does-not-exist.pdf'])
+
+
 def test_find_minimal_packing_rotation_needed():
     items = [('img1', 60, 40), ('img2', 60, 40)]
     eff_w, eff_h = 40, 120

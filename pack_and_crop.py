@@ -52,9 +52,11 @@ def gather_pdfs(paths: list[str]) -> list[Path]:
     for p in paths:
         p_path = Path(p)
         if p_path.is_dir():
-            pdfs.extend(sorted(p_path.glob("*.pdf")))
-        else:
+            pdfs.extend(sorted(f for f in p_path.iterdir() if f.suffix.lower() == ".pdf" and f.is_file()))
+        elif p_path.is_file():
             pdfs.append(p_path)
+        else:
+            raise SystemExit(f"❌ PDF file not found: {p}")
     if not pdfs:
         raise SystemExit("❌ No PDF files found.")
     return pdfs
