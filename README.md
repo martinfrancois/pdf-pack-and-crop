@@ -82,7 +82,7 @@ python pack_and_crop.py examples/labels -o packed.pdf
 
     * Script tries 1 sheet, 2 sheets, … until everything fits.
     * Tests layout **without** rotation, then **with** rotation.
-4. Rotated snippets are drawn upright in the final PDF.
+4. Snippets rotated during packing are drawn rotated by 90 degrees in the final PDF.
 
 ---
 
