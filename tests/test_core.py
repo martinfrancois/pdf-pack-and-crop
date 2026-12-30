@@ -18,7 +18,15 @@ def test_parse_pagesize_custom_and_presets():
     assert cp.parse_pagesize('Letter')[0] > 0
 
 
-@pytest.mark.parametrize('arg', ['bad', '10x', '10'])
+@pytest.mark.parametrize('arg', ['210x297mm', '210X297', '210X297MM'])
+def test_parse_pagesize_accepts_mm_suffix_and_uppercase_x(arg):
+    assert cp.parse_pagesize(arg) == (
+        cp.mm_to_pt(210),
+        cp.mm_to_pt(297),
+    )
+
+
+@pytest.mark.parametrize('arg', ['bad', '10x', '10', '0x100', '-10x20', 'nanx100', 'infx100', '1e307x100'])
 def test_parse_pagesize_invalid(arg):
     with pytest.raises(Exception):
         cp.parse_pagesize(arg)
