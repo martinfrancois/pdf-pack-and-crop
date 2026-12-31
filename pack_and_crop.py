@@ -52,13 +52,20 @@ def parse_pagesize(arg: str) -> tuple[float, float]:
     return size
 
 
-def gather_pdfs(paths: list[str]) -> list[Path]:
+def gather_pdfs(paths: list[str], output: str | Path | None = None) -> list[Path]:
+    output_path = Path(output).resolve() if output is not None else None
     pdfs: list[Path] = []
     for p in paths:
         p_path = Path(p)
         if p_path.is_dir():
-            pdfs.extend(sorted(f for f in p_path.iterdir() if f.suffix.lower() == ".pdf" and f.is_file()))
+            pdfs.extend(sorted(
+                f for f in p_path.iterdir()
+                if f.suffix.lower() == ".pdf" and f.is_file()
+                and (output_path is None or f.resolve() != output_path)
+            ))
         elif p_path.is_file():
+            if output_path is not None and p_path.resolve() == output_path:
+                raise SystemExit(f"❌ Input PDF is also the output file: {p}")
             pdfs.append(p_path)
         else:
             raise SystemExit(f"❌ PDF file not found: {p}")
@@ -214,7 +221,7 @@ def main():
     if eff_w <= 0 or eff_h <= 0:
         sys.exit("❌ Page margins too large for chosen page size.")
 
-    pdf_files = gather_pdfs(args.paths)
+    pdf_files = gather_pdfs(args.paths, output=args.output)
 
     with tempfile.TemporaryDirectory() as tmpdir:
         items = crop_pages(pdf_files, tmpdir, args.dpi, args.threshold)

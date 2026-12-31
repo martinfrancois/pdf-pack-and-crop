@@ -53,6 +53,34 @@ def test_gather_pdfs_finds_uppercase_pdf_in_folder(tmp_path):
     assert [f.name for f in files] == ['LABEL1.PDF']
 
 
+def test_gather_pdfs_excludes_only_the_output_path(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    other = tmp_path / 'other'
+    other.mkdir()
+    (tmp_path / 'packed.pdf').touch()
+    (tmp_path / 'label.pdf').touch()
+    (other / 'packed.pdf').touch()
+
+    files = cp.gather_pdfs([str(tmp_path), str(other)], output='packed.pdf')
+    assert files == [tmp_path / 'label.pdf', other / 'packed.pdf']
+
+
+def test_gather_pdfs_rejects_explicit_output_as_input(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    output = tmp_path / 'packed.pdf'
+    output.touch()
+    with pytest.raises(SystemExit, match='packed.pdf'):
+        cp.gather_pdfs(['packed.pdf'], output=output)
+
+
+def test_main_ignores_previous_default_output_in_current_folder(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / 'final_output.pdf').touch()
+    monkeypatch.setattr(cp.sys, 'argv', ['pack_and_crop.py', '.'])
+    with pytest.raises(SystemExit, match='No PDF files found'):
+        cp.main()
+
+
 def test_gather_pdfs_missing_explicit_path():
     with pytest.raises(SystemExit, match='does-not-exist.pdf'):
         cp.gather_pdfs(['does-not-exist.pdf'])
