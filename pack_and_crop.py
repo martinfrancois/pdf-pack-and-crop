@@ -54,6 +54,17 @@ def parse_pagesize(arg: str) -> tuple[float, float]:
 
 def gather_pdfs(paths: list[str], output: str | Path | None = None) -> list[Path]:
     output_path = Path(output).resolve() if output is not None else None
+    output_exists = output_path is not None and output_path.exists()
+
+    def is_output(path: Path) -> bool:
+        if output_path is None:
+            return False
+        # samefile also catches another name for the output: a hard link,
+        # or different casing on a case-insensitive file system.
+        if output_exists:
+            return path.samefile(output_path)
+        return path.resolve() == output_path
+
     pdfs: list[Path] = []
     for p in paths:
         p_path = Path(p)
@@ -61,10 +72,10 @@ def gather_pdfs(paths: list[str], output: str | Path | None = None) -> list[Path
             pdfs.extend(sorted(
                 f for f in p_path.iterdir()
                 if f.suffix.lower() == ".pdf" and f.is_file()
-                and (output_path is None or f.resolve() != output_path)
+                and not is_output(f)
             ))
         elif p_path.is_file():
-            if output_path is not None and p_path.resolve() == output_path:
+            if is_output(p_path):
                 raise SystemExit(f"❌ Input PDF is also the output file: {p}")
             pdfs.append(p_path)
         else:

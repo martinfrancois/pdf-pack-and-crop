@@ -1,3 +1,4 @@
+import os
 import types
 
 import pytest
@@ -71,6 +72,26 @@ def test_gather_pdfs_rejects_explicit_output_as_input(tmp_path, monkeypatch):
     output.touch()
     with pytest.raises(SystemExit, match='packed.pdf'):
         cp.gather_pdfs(['packed.pdf'], output=output)
+
+
+def test_gather_pdfs_hard_linked_output_is_not_an_input(tmp_path):
+    label = tmp_path / 'label.pdf'
+    other = tmp_path / 'other.pdf'
+    label.touch()
+    other.touch()
+
+    # An output that does not exist yet still works.
+    files = cp.gather_pdfs([str(tmp_path)], output=tmp_path / 'packed.pdf')
+    assert files == [label, other]
+
+    # packed.pdf is now another name for label.pdf, so neither name is
+    # packed again when the folder is gathered.
+    os.link(label, tmp_path / 'packed.pdf')
+    files = cp.gather_pdfs([str(tmp_path)], output=tmp_path / 'packed.pdf')
+    assert files == [other]
+
+    with pytest.raises(SystemExit, match='label.pdf'):
+        cp.gather_pdfs([str(label)], output=tmp_path / 'packed.pdf')
 
 
 def test_main_ignores_previous_default_output_in_current_folder(tmp_path, monkeypatch):
