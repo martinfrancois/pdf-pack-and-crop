@@ -131,6 +131,12 @@ def test_find_minimal_packing_rotation_needed():
     assert len(list(pk)) == 1
 
 
+@pytest.mark.parametrize('height', [50, 50.05])
+def test_rect_rotated_prefers_upright_when_both_orientations_fit(height):
+    rect = types.SimpleNamespace(width=51, height=height + 1)
+    assert cp.rect_rotated(rect, 50, height, 1) is False
+
+
 def test_rect_rotated():
     rect = types.SimpleNamespace(width=61, height=41)
     assert cp.rect_rotated(rect, 40, 60, 1)
