@@ -59,6 +59,22 @@ def test_crop_finds_the_label_box(tmp_path):
         assert h_pt == pytest.approx(cp.mm_to_pt(GEN.DEFAULT_HEIGHT_MM), abs=cp.mm_to_pt(1))
 
 
+@pytest.mark.parametrize("threshold", ["0", "255"])
+def test_cli_reports_packing_failure_without_a_traceback(tmp_path, threshold):
+    # Both threshold limits and zero margins/spacing are valid. A 100x60 mm
+    # label still cannot fit on a 50x50 mm sheet, even with rotation.
+    output = tmp_path / "packed.pdf"
+    result = subprocess.run([
+        sys.executable, str(ROOT / "pack_and_crop.py"), str(next(EXAMPLES.glob("*.pdf"))),
+        "--pagesize", "50x50", "--dpi", "36", "--threshold", threshold,
+        "--page-margin", "0", "--spacing", "0", "-o", str(output),
+    ], capture_output=True, text=True, cwd=ROOT)
+    assert result.returncode == 1
+    assert "Packing failed" in result.stderr
+    assert "Traceback" not in result.stderr
+    assert not output.exists()
+
+
 def test_example_labels_fit_on_one_sheet(tmp_path):
     doc = run_cli([EXAMPLES], tmp_path / "packed.pdf")
     assert doc.page_count == 1

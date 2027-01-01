@@ -223,6 +223,14 @@ def main():
                         help="Output PDF filename (default final_output.pdf)")
     args = parser.parse_args()
 
+    if args.dpi <= 0:
+        parser.error("--dpi must be greater than zero")
+    if not 0 <= args.threshold <= 255:
+        parser.error("--threshold must be between 0 and 255")
+    for option, value in (("--page-margin", args.page_margin), ("--spacing", args.spacing)):
+        if not math.isfinite(value) or value < 0:
+            parser.error(f"{option} must be finite and non-negative")
+
     page_w, page_h   = args.pagesize
     margin_pt        = mm_to_pt(args.page_margin)
     spacing_pt       = mm_to_pt(args.spacing)
@@ -238,7 +246,10 @@ def main():
         items = crop_pages(pdf_files, tmpdir, args.dpi, args.threshold)
         if not items:
             sys.exit("⚠️  No content found.")
-        packer, rotate_used = find_minimal_packing(items, eff_w, eff_h, spacing_pt)
+        try:
+            packer, rotate_used = find_minimal_packing(items, eff_w, eff_h, spacing_pt)
+        except RuntimeError as error:
+            sys.exit(str(error))
         render_pdf(packer, items, page_w, page_h, margin_pt, spacing_pt,
                    rotate_used, args.output)
 
