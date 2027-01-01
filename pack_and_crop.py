@@ -173,6 +173,9 @@ def find_minimal_packing(items, eff_w, eff_h, spacing_pt):
 def rect_rotated(rect, w0, h0, spacing_pt):
     w_r = rect.width  - spacing_pt
     h_r = rect.height - spacing_pt
+    # Keep square and near-square labels upright when both orientations fit.
+    if abs(w_r - w0) < 0.1 and abs(h_r - h0) < 0.1:
+        return False
     return abs(w_r - h0) < 0.1 and abs(h_r - w0) < 0.1
 
 
