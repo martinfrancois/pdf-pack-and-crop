@@ -94,6 +94,22 @@ def test_gather_pdfs_hard_linked_output_is_not_an_input(tmp_path):
         cp.gather_pdfs([str(label)], output=tmp_path / 'packed.pdf')
 
 
+@pytest.mark.parametrize('option, value', [
+    ('--dpi', '0'), ('--dpi', '-1'),
+    ('--threshold', '-1'), ('--threshold', '256'),
+    ('--page-margin', '-0.1'), ('--page-margin', 'nan'), ('--page-margin', 'inf'),
+    ('--spacing', '-0.1'), ('--spacing', 'nan'), ('--spacing', 'inf'),
+])
+def test_main_rejects_invalid_numbers_before_reading_inputs(option, value, monkeypatch, capsys):
+    monkeypatch.setattr(cp.sys, 'argv', ['pack_and_crop.py', 'missing.pdf', option, value])
+    with pytest.raises(SystemExit) as exc:
+        cp.main()
+    assert exc.value.code == 2
+    error = capsys.readouterr().err
+    assert option in error.splitlines()[-1]
+    assert 'Traceback' not in error
+
+
 def test_main_ignores_previous_default_output_in_current_folder(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
     (tmp_path / 'final_output.pdf').touch()
